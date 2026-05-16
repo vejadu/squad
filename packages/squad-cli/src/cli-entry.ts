@@ -475,18 +475,20 @@ async function main(): Promise<void> {
       if (args.includes(`--no-${cap.name}`)) capabilities[cap.name] = false;
     }
 
-    // Legacy flag compat: --board-project sets board sub-option
+    // Legacy flag compat: --board-project sets board sub-option.
+    // Skip when --no-board was given — an explicit disable wins over sub-options.
     const boardProjectIdx = args.indexOf('--board-project');
-    if (boardProjectIdx !== -1 && args[boardProjectIdx + 1]) {
+    if (boardProjectIdx !== -1 && args[boardProjectIdx + 1] && capabilities['board'] !== false) {
       const existing = capabilities['board'];
       capabilities['board'] = typeof existing === 'object' && existing !== null
         ? { ...existing, projectNumber: parseInt(args[boardProjectIdx + 1]!, 10) }
         : { projectNumber: parseInt(args[boardProjectIdx + 1]!, 10) };
     }
 
-    // --board-owner sets the project owner (default @me, override for org-owned ProjectV2 boards)
+    // --board-owner sets the project owner (default @me, override for org-owned ProjectV2 boards).
+    // Skip when --no-board was given — an explicit disable wins over sub-options.
     const boardOwnerIdx = args.indexOf('--board-owner');
-    if (boardOwnerIdx !== -1 && args[boardOwnerIdx + 1]) {
+    if (boardOwnerIdx !== -1 && args[boardOwnerIdx + 1] && capabilities['board'] !== false) {
       const existing = capabilities['board'];
       capabilities['board'] = typeof existing === 'object' && existing !== null
         ? { ...existing, owner: args[boardOwnerIdx + 1]! }

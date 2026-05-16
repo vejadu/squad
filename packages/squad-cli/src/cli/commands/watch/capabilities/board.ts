@@ -26,7 +26,11 @@ export class BoardCapability implements WatchCapability {
 
   async execute(context: WatchContext): Promise<CapabilityResult> {
     const projectNumber = (context.config['projectNumber'] as number) ?? 1;
-    const owner = (context.config['owner'] as string) ?? '@me';
+    // Defensively coerce/guard `owner` — config may come from user-edited
+    // .squad/config.json where the value could be non-string. execFile()
+    // requires string args, so fall back to '@me' for anything non-string.
+    const ownerRaw = context.config['owner'];
+    const owner = typeof ownerRaw === 'string' && ownerRaw.length > 0 ? ownerRaw : '@me';
     let mismatches = 0;
 
     try {

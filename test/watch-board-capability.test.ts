@@ -88,4 +88,23 @@ describe('BoardCapability owner config', () => {
     const ownerIdx = itemList!.args.indexOf('--owner');
     expect(itemList!.args[ownerIdx + 1]).toBe('@me');
   });
+
+  it('falls back to @me when owner is non-string (misconfigured JSON)', async () => {
+    const cap = new BoardCapability();
+    // Simulate a .squad/config.json where `capabilities.board.owner` was
+    // accidentally set to a number/boolean/null. execFile() requires string
+    // args, so the capability must coerce non-strings to the default.
+    for (const badOwner of [42, true, null, { name: 'org' }] as unknown[]) {
+      cpMocks.calls.length = 0;
+      await cap.execute(makeContext({ projectNumber: 1, owner: badOwner }));
+      const itemList = cpMocks.calls.find(
+        (c) => c.cmd === 'gh' && c.args[0] === 'project' && c.args[1] === 'item-list',
+      );
+      expect(itemList).toBeDefined();
+      const ownerIdx = itemList!.args.indexOf('--owner');
+      expect(itemList!.args[ownerIdx + 1]).toBe('@me');
+      // All args must be strings, or execFile would throw at runtime.
+      for (const arg of itemList!.args) expect(typeof arg).toBe('string');
+    }
+  });
 });
